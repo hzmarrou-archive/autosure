@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | AS-REQ-001 |
-| Version | 0.5 (draft) |
+| Version | 0.6 (draft) |
 | Date | 2026-12-02 |
 | Status | Draft for review |
 | Writing standard | ASD-STE100, approximately 80%. Deviations: product names, technical names, requirement keywords. |
@@ -16,6 +16,7 @@
 | 0.3 | Separation into three projects. This document contains the AutoSure requirements only. Old IDs FR-AS-01 to FR-AS-08 are now AS-FR-xx (see the "Was" column). |
 | 0.4 | Decision AS-D-01 closed: the Software Factory is Claude Code with sub-agents. |
 | 0.5 | Data estate added (Section 4.11): DuckLake warehouse, two dbt projects, copy jobs, Superset, file share, query log layer, access policies as code, cost model. Simulation of people and time (Section 4.12). Planted facts register (Section 4.13) for the demo scenarios. Decision AS-D-04 closed. Spike AS-SPIKE-01. |
+| 0.6 | Planted causes register (Section 4.14): an operating-model cause behind each planted symptom. Simulated tickets, directory groups, ownership records and decision records (AS-FR-126 to AS-FR-129). |
 
 ---
 
@@ -90,6 +91,7 @@ AutoSure contains two types of documents. Do not mix them.
 | Data estate | The analytical data platform of AutoSure: warehouse, transformations, copies, BI, file share. |
 | Planted fact | A known problem that we put into AutoSure on purpose, so that a demo scenario can show it. Each planted fact is in the ground truth. |
 | Persona | A simulated person (for example a finance controller) that runs queries and opens dashboards. |
+| Planted cause | The known reason, in the operating model or the architecture, why a planted fact exists. Each planted cause has planted evidence (tickets, documents, dates) and is in the ground truth. |
 | Software Factory | The AI agents that make AutoSure from the enterprise specification. |
 
 ---
@@ -111,6 +113,7 @@ AutoSure contains two types of documents. Do not mix them.
 - A data estate (Section 4.11) with the data product "Repair Partner Performance" and its duplication.
 - A simulation of people and time (Section 4.12): personas, 18 months of history, live activity.
 - The planted facts for the demo scenarios (Section 4.13).
+- The planted causes (Section 4.14), with simulated tickets, directory groups, ownership records and decision records.
 
 ### 3.2 Out of scope for Phase 1
 
@@ -193,7 +196,7 @@ AutoSure contains two types of documents. Do not mix them.
 
 | ID | Was | Requirement |
 |---|---|---|
-| AS-FR-70 | — | AutoSure MUST give a customer access package. It MUST contain only: read access to the application code repositories and the data team repositories (dbt, copy jobs, access policies), read-only database accounts, read-only access to the warehouse catalog and the query and access history, a read-only Superset account, read-only access to the file share and the cost exports, the export of the event logs and the traces, the enterprise documents, and an OpenMetadata API key. |
+| AS-FR-70 | — | AutoSure MUST give a customer access package. It MUST contain only: read access to the application code repositories and the data team repositories (dbt, copy jobs, access policies), read-only database accounts, read-only access to the warehouse catalog and the query and access history, a read-only Superset account, read-only access to the file share and the cost exports, the export of the event logs and the traces, the enterprise documents, the ticket export, the directory export, and an OpenMetadata API key. |
 | AS-FR-71 | NFR-05 | The customer access package MUST NOT give access to the ground truth, the noise register, the enterprise specification or the project documents. |
 | AS-FR-72 | — | The application code repositories MUST NOT contain the ground truth, the noise register, the enterprise specification or the project documents. |
 
@@ -256,6 +259,10 @@ The data estate emulates a modern data platform with self-hosted tools (decision
 | AS-FR-123 | The history MUST agree with the planted facts. Example: no reads of the copy of PF-01 after 2026-03-15. |
 | AS-FR-124 | The simulation MUST use a fixed random seed. Two runs MUST give the same history. |
 | AS-FR-125 | The copies MUST be imperfect: other column names, fewer columns, filtered rows, refresh delays and manual changes. |
+| AS-FR-126 | A ticket system export MUST contain approximately 300 fictitious requests over 18 months (access, data, change and purchase requests), in the JSON format of a common ticket system (for example the Jira REST format). It MUST contain the planted tickets of Section 4.14 and normal tickets as noise. |
+| AS-FR-127 | A directory export MUST contain the teams, the groups and the membership (approximately 9 teams and 40 fictitious persons), in the Microsoft Graph JSON format. |
+| AS-FR-128 | Ownership records MUST be incomplete on purpose: a RACI document in the enterprise documents, owners for only some assets in OpenMetadata, and no owner field in some policy files. |
+| AS-FR-129 | The enterprise documents MUST contain decision records and procedures that are evidence for the planted causes (for example an architecture decision record, a month-end procedure, a definition of done). |
 
 ### 4.13 Planted facts register
 
@@ -291,6 +298,28 @@ The demo scenarios follow the Metazense scenarios SC-A to SC-G:
 | PF-14 | The data inventory page lists only the Finance snapshot (PF-02). It does not list PF-01 and PF-05. | Incomplete document | Contradicted by PF-01 and PF-05 | DS-A |
 | PF-15 | After evolution step 1, two new claims services write to the same table. | Shared database (drift) | Found as a dependency between the two services | DS-E |
 | PF-16 | The Customer Portal writes no process event logs (AS-FR-23). | Missing evidence | Metazense finds its process steps from code and documents, with lower confidence | DS-B |
+
+### 4.14 Planted causes register
+
+Each planted symptom has a planted cause. The planted evidence makes the cause visible to Metazense, but not obvious. All teams, persons and tickets are fictitious.
+
+Teams: Claims Operations, Claims Analytics, Finance Control, Procurement, Central Data Platform, Policy Administration, Fraud, Enterprise Architecture, Compliance.
+
+| ID | Symptom | Cause category (primary, secondary) | Planted evidence | Correct recommendation (fix type) |
+|---|---|---|---|---|
+| PC-01 | PF-01 | `access-friction`, `ownership-gap` | Ticket ACC-1042 (2025-09-01): Claims Analytics asks for read access to `core.repair_invoice`. Central Data Platform rejects it after 21 days: "no owner approval". The copy job has its first commit 2 days later, and the first `CREATE TABLE AS SELECT` occurs on the same day. | Name an owner for `core.repair_invoice` (ownership). Access process with a maximum waiting time (process). Then retire the copy. |
+| PC-02 | PF-02 | `justified-regulation` | The month-end procedure document refers to the audit retention rule. Ticket CHG-0310 was approved by Compliance. | No change. Document the purpose. Optional: use warehouse snapshots (technology). |
+| PC-03 | PF-03 | `no-definition-authority` | The glossary term "Repair cycle time" in OpenMetadata has no owner. Two teams made the two metrics. No certification procedure exists. Ticket DATA-0218 ("Which cycle time is correct?") is open for 4 months, and no team is assigned. | Metric owner and certification procedure (governance). |
+| PC-04 | PF-04 | `discovery-gap` | The two dbt models were made within 5 weeks, in two repositories, by teams in different directory groups. Neither model refers to the other. Neither has a description in OpenMetadata. | Review step for new models with a catalog search (process). Then consolidate (technology). |
+| PC-05 | PF-05 | `data-quality`, `ownership-gap` | Policy Administration owns the garage master data. Procurement asked for name corrections in CHG-0402, CHG-0415 and CHG-0433: two were rejected ("not our priority"), and one is open for more than 60 days. The weekly extract starts after the first rejection. | Give Procurement the stewardship of the garage reference data, with a correction process (ownership). |
+| PC-06 | PF-06 | `ownership-gap` | The two policy files have no owner field. The RACI document names no approver for the garage data. Two access tickets for the same data were approved by two different teams. | One owner for access decisions on the garage data (governance). |
+| PC-07 | PF-07 | None. This is not a problem. | The view uses no storage. | No change. Metazense MUST NOT report a problem cause (FR-DIAG-06 of Metazense). |
+| PC-08 | PF-08, PF-09 | `team-boundary`, `missing-shared-capability` | The Fraud team owns the fraud scoring and runs it as a nightly batch. Ticket ARCH-0077 (2025-07) asks for event broker access for fraud scoring, and it is rejected. Decision record ADR-012 (2024): "Event streaming only for Claims Management." The Fraud team is not in the process owner group of Motor Claim Handling. | Open the event integration to the fraud scoring, and name one process owner across the teams (governance). Then event-driven scoring (technology). |
+| PC-09 | PF-10, PF-11 | `missing-process-step` | The "definition of done" of the delivery process has no privacy review. The commit that added the e-mail address to the event had no reviewer from Compliance. The personal data register was last changed in 2024. | Add a privacy review to the delivery process (process). |
+| PC-10 | PF-12, PF-14 | `missing-process-step` | The architecture board procedure reviews designs only, not the result in production. The architecture overview was last changed in 2024-11, and the data inventory in 2025-02. | Regular check of the documents against the evidence (governance). |
+| PC-11 | PF-15 (evolution step 1) | `team-boundary`, `capacity` | The split project had a fixed deadline. Ticket CHG-0590 ("separate the claims tables") was deferred. Decision log: "Share the table for now." | Data ownership for each service (architecture and governance). |
+
+PF-13 and PF-16 have no planted cause. PF-13 is a change-impact case. PF-16 is missing evidence, not a symptom.
 
 ---
 
@@ -347,6 +376,7 @@ Phase 1 is complete when all these conditions are true:
 8. The data estate runs, with 18 months of history and the live simulation.
 9. All planted facts PF-01 to PF-16 exist in AutoSure and in the ground truth.
 10. The demo scripts DS-A and DS-B are written (document 08).
+11. All planted causes PC-01 to PC-11 exist with their planted evidence, and they are in the ground truth.
 
 ---
 
